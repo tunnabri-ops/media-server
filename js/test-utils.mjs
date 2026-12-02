@@ -1,0 +1,57 @@
+/* Tests for js/utils.js — pure helpers, no DOM. Run: node js/test-utils.mjs */
+import {
+  detectType,
+  formatSize,
+  formatDuration,
+  formatDate,
+  escapeHtml,
+  matchesQuery,
+  sortItems,
+  groupCounts,
+} from "./utils.js";
+
+let passed = 0;
+let failed = 0;
+function check(label, cond, detail = "") {
+  if (cond) {
+    passed++;
+    console.log(`  PASS ${label}`);
+  } else {
+    failed++;
+    console.log(`  FAIL ${label} ${detail}`);
+  }
+}
+
+check("detectType mp4", detectType("movie.mp4") === "video");
+check("detectType MKV uppercase", detectType("show.MKV") === "video");
+check("detectType mp3", detectType("song.mp3") === "audio");
+check("detectType jpg", detectType("photo.JPG") === "image");
+check("detectType unknown", detectType("doc.pdf") === null);
+check("detectType no ext", detectType("README") === null);
+
+check("formatSize bytes", formatSize(500) === "500 B");
+check("formatSize KB", formatSize(2048) === "2.0 KB");
+check("formatSize MB", formatSize(5 * 1024 * 1024) === "5.0 MB");
+check("formatSize GB", formatSize(2.5 * 1024 * 1024 * 1024) === "2.5 GB");
+
+check("formatDuration mm:ss", formatDuration(225) === "3:45");
+check("formatDuration h:mm:ss", formatDuration(3723) === "1:02:03");
+check("formatDuration null", formatDuration(null) === "");
+
+check("formatDate", formatDate(new Date("2026-12-02T00:00:00Z").getTime()).includes("2026"));
+check("escapeHtml", escapeHtml('<a href="x">&\'') === "&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
+check("matchesQuery", matchesQuery({ name: "My Movie.mp4" }, "movie"));
+check("matchesQuery empty", matchesQuery({ name: "x" }, ""));
+
+const items = [
+  { name: "b.mp4", size: 10, duration: 5, addedAt: 2, type: "video", favorite: true },
+  { name: "a.mp4", size: 30, duration: 9, addedAt: 1, type: "video", favorite: false },
+  { name: "c.mp3", size: 20, duration: 1, addedAt: 3, type: "audio", favorite: true },
+];
+check("sortItems name", sortItems(items, "name").map((i) => i.name).join(",") === "a.mp4,b.mp4,c.mp3");
+check("sortItems size desc", sortItems(items, "size")[0].name === "a.mp4");
+check("sortItems date desc", sortItems(items, "date")[0].name === "c.mp3");
+check("groupCounts", JSON.stringify(groupCounts(items)) === JSON.stringify({ all: 3, video: 2, audio: 1, image: 0, favorites: 2 }));
+
+console.log(`\n${passed} passed, ${failed} failed.`);
+if (failed) process.exit(1);

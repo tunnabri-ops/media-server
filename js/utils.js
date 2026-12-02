@@ -1,0 +1,93 @@
+/* Pure helpers for Media Server — no DOM, no IndexedDB, so they can be
+ * unit-tested in Node. The app imports these from js/app.js.
+ */
+
+export const MEDIA_TYPES = {
+  video: ["mp4", "mkv", "webm", "mov", "avi", "m4v", "ts"],
+  audio: ["mp3", "wav", "flac", "ogg", "m4a", "aac", "opus"],
+  image: ["jpg", "jpeg", "png", "gif", "webp", "bmp", "avif"],
+};
+
+export function extOf(name) {
+  const i = name.lastIndexOf(".");
+  return i === -1 ? "" : name.slice(i + 1).toLowerCase();
+}
+
+/** "video" | "audio" | "image" | null */
+export function detectType(name) {
+  const ext = extOf(name);
+  for (const [type, exts] of Object.entries(MEDIA_TYPES)) {
+    if (exts.includes(ext)) return type;
+  }
+  return null;
+}
+
+export function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let n = bytes;
+  let u = -1;
+  while (n >= 1024 && u < units.length - 1) {
+    n /= 1024;
+    u++;
+  }
+  return `${n.toFixed(n >= 100 ? 0 : 1)} ${units[u]}`;
+}
+
+export function formatDuration(seconds) {
+  if (seconds == null || Number.isNaN(seconds)) return "";
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
+  const ss = String(sec).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export function formatDate(ts) {
+  return new Date(ts).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function matchesQuery(item, q) {
+  if (!q) return true;
+  return item.name.toLowerCase().includes(q.toLowerCase());
+}
+
+/** key: "name" | "date" | "size" | "duration" */
+export function sortItems(items, key) {
+  const arr = [...items];
+  switch (key) {
+    case "name":
+      return arr.sort((a, b) => a.name.localeCompare(b.name));
+    case "size":
+      return arr.sort((a, b) => b.size - a.size);
+    case "duration":
+      return arr.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+    case "date":
+    default:
+      return arr.sort((a, b) => b.addedAt - a.addedAt);
+  }
+}
+
+export function groupCounts(items) {
+  const counts = { all: items.length, video: 0, audio: 0, image: 0, favorites: 0 };
+  for (const it of items) {
+    if (it.type in counts) counts[it.type]++;
+    if (it.favorite) counts.favorites++;
+  }
+  return counts;
+}
