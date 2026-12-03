@@ -84,10 +84,23 @@ export function sortItems(items, key) {
 }
 
 export function groupCounts(items) {
-  const counts = { all: items.length, video: 0, audio: 0, image: 0, favorites: 0 };
+  const counts = { all: items.length, video: 0, audio: 0, image: 0, favorites: 0, continue: 0 };
   for (const it of items) {
     if (it.type in counts) counts[it.type]++;
     if (it.favorite) counts.favorites++;
   }
+  counts.continue = inProgressItems(items).length;
   return counts;
+}
+
+/** Video/audio items started but not finished, most recently played first. */
+export function inProgressItems(items) {
+  return items
+    .filter(
+      (it) =>
+        (it.type === "video" || it.type === "audio") &&
+        it.position > 0 &&
+        (!it.duration || it.position < it.duration - 5),
+    )
+    .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
 }

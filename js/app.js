@@ -11,6 +11,7 @@ import {
   matchesQuery,
   sortItems,
   groupCounts,
+  inProgressItems,
 } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +26,7 @@ const FILTER_TITLES = {
   image: "Photos",
   favorites: "Favorites",
   recent: "Recently added",
+  continue: "Continue watching",
 };
 
 const state = { filter: "all", query: "", sortKey: "date", items: [] };
@@ -211,6 +213,7 @@ async function scanFiles(fileList) {
 function filteredItems() {
   let list = state.items;
   if (state.filter === "favorites") list = list.filter((i) => i.favorite);
+  else if (state.filter === "continue") return inProgressItems(list.filter((i) => matchesQuery(i, state.query)));
   else if (state.filter === "recent") list = list.filter((i) => Date.now() - i.addedAt < 14 * 24 * 3600 * 1000);
   else if (state.filter !== "all") list = list.filter((i) => i.type === state.filter);
   return sortItems(list.filter((i) => matchesQuery(i, state.query)), state.sortKey);
@@ -223,6 +226,7 @@ function render() {
   $("countMusic").textContent = counts.audio;
   $("countPhotos").textContent = counts.image;
   $("countFavorites").textContent = counts.favorites;
+  $("countContinue").textContent = counts.continue;
   $("totalSize").textContent = formatSize(state.items.reduce((n, i) => n + i.size, 0));
   $("sectionTitle").textContent = FILTER_TITLES[state.filter] || "All media";
 

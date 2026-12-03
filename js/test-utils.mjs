@@ -8,6 +8,7 @@ import {
   matchesQuery,
   sortItems,
   groupCounts,
+  inProgressItems,
 } from "./utils.js";
 
 let passed = 0;
@@ -51,7 +52,19 @@ const items = [
 check("sortItems name", sortItems(items, "name").map((i) => i.name).join(",") === "a.mp4,b.mp4,c.mp3");
 check("sortItems size desc", sortItems(items, "size")[0].name === "a.mp4");
 check("sortItems date desc", sortItems(items, "date")[0].name === "c.mp3");
-check("groupCounts", JSON.stringify(groupCounts(items)) === JSON.stringify({ all: 3, video: 2, audio: 1, image: 0, favorites: 2 }));
+check("groupCounts", JSON.stringify(groupCounts(items)) === JSON.stringify({ all: 3, video: 2, audio: 1, image: 0, favorites: 2, continue: 0 }));
+
+const inProgress = [
+  { name: "done.mp4", type: "video", position: 598, duration: 600, lastPlayed: 3 },
+  { name: "half.mp4", type: "video", position: 120, duration: 600, lastPlayed: 5 },
+  { name: "song.mp3", type: "audio", position: 30, duration: 200, lastPlayed: 9 },
+  { name: "fresh.mp4", type: "video", position: 0, duration: 600, lastPlayed: 0 },
+  { name: "pic.jpg", type: "image", position: 0, duration: null, lastPlayed: 0 },
+];
+const cont = inProgressItems(inProgress);
+check("inProgressItems keeps only started, unfinished video/audio", cont.map((i) => i.name).join(",") === "song.mp3,half.mp4");
+check("inProgressItems drops finished items", !cont.some((i) => i.name === "done.mp4"));
+check("inProgressItems drops unstarted and images", !cont.some((i) => i.name === "fresh.mp4" || i.name === "pic.jpg"));
 
 console.log(`\n${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);
