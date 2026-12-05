@@ -213,7 +213,16 @@ body {
 .modal-head h3 { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal-box video, .modal-box audio, .modal-box img { width: 100%; margin-top: 12px; border-radius: 8px; background: #000; }
 .modal-box img { max-height: 60vh; object-fit: contain; }
-.modal-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.modal-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.speed-label { font-size: 13px; color: var(--muted); }
+.speed-label select {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  margin-left: 4px;
+}
 
 .toast {
   position: fixed;
