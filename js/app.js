@@ -12,6 +12,9 @@ import {
   sortItems,
   groupCounts,
   inProgressItems,
+  PLAYBACK_RATES,
+  normalizeRate,
+  formatRate,
 } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +32,16 @@ const FILTER_TITLES = {
   continue: "Continue watching",
 };
 
-const state = { filter: "all", query: "", sortKey: "date", items: [] };
+const RATE_KEY = "media-server-playback-rate";
+function loadPlaybackRate() {
+  try {
+    return normalizeRate(localStorage.getItem(RATE_KEY));
+  } catch {
+    return 1;
+  }
+}
+
+const state = { filter: "all", query: "", sortKey: "date", items: [], playbackRate: loadPlaybackRate() };
 let currentPlayerItem = null;
 let currentObjectUrl = null;
 let lastPositionSave = 0;
@@ -263,6 +275,14 @@ function render() {
 }
 
 /* ---------- Player ---------- */
+function applyPlaybackRate() {
+  const rate = normalizeRate(state.playbackRate);
+  state.playbackRate = rate;
+  $("playerVideo").playbackRate = rate;
+  $("playerAudio").playbackRate = rate;
+  $("playerSpeed").value = String(rate);
+}
+
 function showMedia(el, url) {
   for (const id of ["playerVideo", "playerAudio", "playerImage"]) $(id).style.display = "none";
   el.style.display = "block";
@@ -287,6 +307,9 @@ function openPlayer(item) {
   const audio = $("playerAudio");
   video.pause();
   audio.pause();
+  // Speed control only makes sense for video/audio, not photos.
+  $("playerSpeedWrap").style.display = item.type === "image" ? "none" : "";
+  applyPlaybackRate();
   if (item.type === "video") {
     showMedia(video, currentObjectUrl);
     if (item.position > 5 && item.duration && item.position < item.duration - 5) {
@@ -419,6 +442,33 @@ function wireEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("playerModal").hidden) closePlayer();
   });
+  // Playback speed: options come from utils so UI and tests share one list.
+  $("playerSpeed").innerHTML = PLAYBACK_RATES.map(
+    (r) => `<option value="${r}">${formatRate(r)}</option>`,
+  ).join("");
+  applyPlaybackRate();
+  $("playerSpeed").addEventListener("change", (e) => {
+    state.playbackRate = normalizeRate(e.target.value);
+    try {
+      localStorage.setItem(RATE_KEY, String(state.playbackRate));
+    } catch {
+      /* storage unavailable — speed still applies for this session */
+    }
+    applyPlaybackRate();
+    showToast(`Playback speed ${formatRate(state.playbackRate)}`);
+  });
+  // Keep the dropdown in sync if speed is changed via native controls.
+  for (const id of ["playerVideo", "playerAudio"]) {
+    $(id).addEventListener("ratechange", (e) => {
+      const rate = normalizeRate(e.target.playbackRate);
+      if (rate !== state.playbackRate) {
+        state.playbackRate = rate;
+        applyPlaybackRate();
+      } else if (e.target.playbackRate !== rate) {
+        e.target.playbackRate = rate;
+      }
+    });
+  }
   $("playerFavorite").addEventListener("click", () => {
     if (currentPlayerItem) toggleFavorite(currentPlayerItem.id);
   });

@@ -9,6 +9,9 @@ import {
   sortItems,
   groupCounts,
   inProgressItems,
+  PLAYBACK_RATES,
+  normalizeRate,
+  formatRate,
 } from "./utils.js";
 
 let passed = 0;
@@ -65,6 +68,13 @@ const cont = inProgressItems(inProgress);
 check("inProgressItems keeps only started, unfinished video/audio", cont.map((i) => i.name).join(",") === "song.mp3,half.mp4");
 check("inProgressItems drops finished items", !cont.some((i) => i.name === "done.mp4"));
 check("inProgressItems drops unstarted and images", !cont.some((i) => i.name === "fresh.mp4" || i.name === "pic.jpg"));
+
+check("PLAYBACK_RATES spans 0.5x-2x and includes 1x", PLAYBACK_RATES[0] === 0.5 && PLAYBACK_RATES[PLAYBACK_RATES.length - 1] === 2 && PLAYBACK_RATES.includes(1));
+check("normalizeRate keeps offered rates", normalizeRate(1.5) === 1.5 && normalizeRate("0.75") === 0.75);
+check("normalizeRate snaps to nearest offered rate", normalizeRate(1.3) === 1.25 && normalizeRate(1.9) === 2);
+check("normalizeRate clamps out-of-range values", normalizeRate(0.1) === 0.5 && normalizeRate(10) === 2);
+check("normalizeRate falls back to 1x on invalid input", normalizeRate(null) === 1 && normalizeRate("fast") === 1 && normalizeRate(0) === 1);
+check("formatRate labels", formatRate(1) === "1×" && formatRate(1.25) === "1.25×" && formatRate(0.5) === "0.5×");
 
 console.log(`\n${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);

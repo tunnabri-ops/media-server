@@ -104,3 +104,25 @@ export function inProgressItems(items) {
     )
     .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
 }
+
+/** Playback speeds offered in the player, slowest to fastest. */
+export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/**
+ * Snap any value to the nearest offered playback rate.
+ * Invalid input (NaN, null, non-numeric) falls back to normal speed (1).
+ */
+export function normalizeRate(rate) {
+  const n = Number(rate);
+  if (!Number.isFinite(n) || n <= 0) return 1;
+  let best = PLAYBACK_RATES[0];
+  for (const r of PLAYBACK_RATES) {
+    if (Math.abs(r - n) < Math.abs(best - n)) best = r;
+  }
+  return best;
+}
+
+/** 1 -> "1×", 1.25 -> "1.25×", 0.5 -> "0.5×" */
+export function formatRate(rate) {
+  return `${normalizeRate(rate)}×`;
+}
