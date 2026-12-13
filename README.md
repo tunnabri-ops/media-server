@@ -9,6 +9,7 @@ Your personal media library — movies, music, and photos in one place, like a s
 - **Browse by type** — Movies & videos, Music, Photos, Favorites, Recently added
 - **Search & sort** — by name, date, size, or duration
 - **Built-in player** — video and audio with **resume where you left off**, photos in a full viewer
+- **Prev / Next & auto-advance** — step through the list you opened from (photos too); when a video or song ends, the next one starts automatically and playback stops at the end of the list
 - **Playback speed** — 0.5× to 2× for video and audio, remembered between sessions
 - **Continue watching** — everything you started but didn't finish, most recently played first
 - **Video thumbnails** — a poster frame is captured from each video when it is added
