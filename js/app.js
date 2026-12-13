@@ -15,6 +15,7 @@ import {
   PLAYBACK_RATES,
   normalizeRate,
   formatRate,
+  neighborItem,
 } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +44,7 @@ function loadPlaybackRate() {
 
 const state = { filter: "all", query: "", sortKey: "date", items: [], playbackRate: loadPlaybackRate() };
 let currentPlayerItem = null;
+let playerQueue = []; // the filtered list the player was opened from, for Prev/Next
 let currentObjectUrl = null;
 let lastPositionSave = 0;
 
@@ -290,7 +292,9 @@ function showMedia(el, url) {
   else el.src = url;
 }
 
-function openPlayer(item) {
+function openPlayer(item, queue) {
+  if (queue) playerQueue = queue;
+  if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentPlayerItem = item;
   currentObjectUrl = URL.createObjectURL(item.blob);
   $("playerTitle").textContent = item.name;
@@ -326,6 +330,8 @@ function openPlayer(item) {
     showMedia($("playerImage"), currentObjectUrl);
   }
   updateFavButton(item);
+  $("playerPrev").disabled = !neighborItem(playerQueue, item.id, -1);
+  $("playerNext").disabled = !neighborItem(playerQueue, item.id, 1);
   $("playerModal").hidden = false;
   document.body.style.overflow = "hidden";
 }
@@ -335,21 +341,33 @@ function updateFavButton(item) {
   btn.textContent = item.favorite ? "★ Favorited" : "☆ Favorite";
 }
 
-async function savePosition() {
+async function savePosition(force = false) {
   const item = currentPlayerItem;
   if (!item) return;
   const el = item.type === "video" ? $("playerVideo") : item.type === "audio" ? $("playerAudio") : null;
   if (!el) return;
   const now = Date.now();
-  if (now - lastPositionSave < 5000 && !el.paused) return;
+  if (!force && now - lastPositionSave < 5000 && !el.paused) return;
   lastPositionSave = now;
   item.position = Math.round(el.currentTime || 0);
   item.lastPlayed = now;
   await dbPut(item);
 }
 
+/** Move to the previous/next item in the list the player was opened from. */
+function playNeighbor(direction, saveCurrent = true) {
+  if (!currentPlayerItem) return false;
+  const next = neighborItem(playerQueue, currentPlayerItem.id, direction);
+  if (!next) return false;
+  // On auto-advance the caller has already reset the finished item's
+  // resume point; saving here would write the end time back over it.
+  if (saveCurrent) savePosition(true);
+  openPlayer(next);
+  return true;
+}
+
 function closePlayer() {
-  savePosition();
+  savePosition(true);
   $("playerVideo").pause();
   $("playerAudio").pause();
   if (currentObjectUrl) {
@@ -428,14 +446,14 @@ function wireEvents() {
     const card = e.target.closest(".card");
     if (!card) return;
     const item = state.items.find((i) => i.id === card.dataset.id);
-    if (item) openPlayer(item);
+    if (item) openPlayer(item, filteredItems());
   });
   $("libraryGrid").addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     const card = e.target.closest(".card");
     if (!card) return;
     const item = state.items.find((i) => i.id === card.dataset.id);
-    if (item) openPlayer(item);
+    if (item) openPlayer(item, filteredItems());
   });
   $("playerClose").addEventListener("click", closePlayer);
   $("playerBackdrop").addEventListener("click", closePlayer);
@@ -469,6 +487,8 @@ function wireEvents() {
       }
     });
   }
+  $("playerPrev").addEventListener("click", () => playNeighbor(-1));
+  $("playerNext").addEventListener("click", () => playNeighbor(1));
   $("playerFavorite").addEventListener("click", () => {
     if (currentPlayerItem) toggleFavorite(currentPlayerItem.id);
   });
@@ -484,12 +504,16 @@ function wireEvents() {
   });
   $("playerVideo").addEventListener("timeupdate", savePosition);
   $("playerAudio").addEventListener("timeupdate", savePosition);
-  $("playerVideo").addEventListener("ended", () => {
-    if (currentPlayerItem) {
+  // When a video/song finishes, reset its resume point and auto-advance
+  // to the next item in the queue; at the end of the queue, just stop.
+  for (const id of ["playerVideo", "playerAudio"]) {
+    $(id).addEventListener("ended", () => {
+      if (!currentPlayerItem) return;
       currentPlayerItem.position = 0;
       dbPut(currentPlayerItem);
-    }
-  });
+      playNeighbor(1, false);
+    });
+  }
   document.addEventListener("dragover", (e) => e.preventDefault());
   document.addEventListener("drop", (e) => {
     e.preventDefault();

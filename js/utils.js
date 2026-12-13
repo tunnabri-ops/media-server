@@ -126,3 +126,18 @@ export function normalizeRate(rate) {
 export function formatRate(rate) {
   return `${normalizeRate(rate)}×`;
 }
+
+/**
+ * Neighbour of the current item in the list the user opened it from.
+ * direction: 1 = next, -1 = previous. Returns null at either end,
+ * for an unknown id, or for a list with fewer than two items — the
+ * player uses null to disable its Prev/Next buttons and to stop
+ * auto-advance at the end of the queue instead of wrapping around.
+ */
+export function neighborItem(items, currentId, direction) {
+  if (!Array.isArray(items) || items.length < 2) return null;
+  const i = items.findIndex((it) => it.id === currentId);
+  if (i === -1) return null;
+  const j = i + (direction < 0 ? -1 : 1);
+  return j >= 0 && j < items.length ? items[j] : null;
+}

@@ -12,6 +12,7 @@ import {
   PLAYBACK_RATES,
   normalizeRate,
   formatRate,
+  neighborItem,
 } from "./utils.js";
 
 let passed = 0;
@@ -75,6 +76,14 @@ check("normalizeRate snaps to nearest offered rate", normalizeRate(1.3) === 1.25
 check("normalizeRate clamps out-of-range values", normalizeRate(0.1) === 0.5 && normalizeRate(10) === 2);
 check("normalizeRate falls back to 1x on invalid input", normalizeRate(null) === 1 && normalizeRate("fast") === 1 && normalizeRate(0) === 1);
 check("formatRate labels", formatRate(1) === "1×" && formatRate(1.25) === "1.25×" && formatRate(0.5) === "0.5×");
+
+const queue = [{ id: "a" }, { id: "b" }, { id: "c" }];
+check("neighborItem next", neighborItem(queue, "a", 1).id === "b");
+check("neighborItem previous", neighborItem(queue, "c", -1).id === "b");
+check("neighborItem stops at the end (no wrap)", neighborItem(queue, "c", 1) === null);
+check("neighborItem stops at the start (no wrap)", neighborItem(queue, "a", -1) === null);
+check("neighborItem unknown id", neighborItem(queue, "zzz", 1) === null);
+check("neighborItem single-item list", neighborItem([{ id: "a" }], "a", 1) === null);
 
 console.log(`\n${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);
